@@ -1,0 +1,35 @@
+# STEP2: Ký digest bằng private key của EDCSA P256
+
+## Tổng quan
+
+Bootloader nhận được một gói firmware. Nó cần trả lời câu hỏi: "Gói này có phải do chính tay mình (build server) tạo ra không, hay do kẻ nào đó giả mạo?"
+
+Nó không thể gọi điện hỏi. Không có kết nối internet. Không có server để xác minh. Nó chỉ có mình nó, gói firmware, và một thứ được nhúng cứng vào flash lúc sản xuất.
+
+Signature là thứ cho phép bootloader tự mình trả lời câu hỏi đó, mà không cần liên lạc với ai, và signature sử dụng thuật toán ECDSA P-256 
+
+## Thuật toán ECDSA P-256 là gì?
+Là thuật toán mã hóa bất đối xứng (Asymmetric Cryptography).
+
+Nó thuộc nhóm mã hóa đường cong elliptic (Elliptic Curve Cryptography - ECC) và được sử dụng chuyên biệt cho mục đích ký số (Digital Signature), chứ không phải để mã hóa/giải mã dữ liệu.
+
+Thuật toán bao gồm:
+1. Tạo cặp khóa:
+    - Public Key (Khóa công khai)
+    - Private Key (Khóa bí mật)
+2. Ký số (Signing)
+3. Xác minh (Verifying)
+
+## ECDSA P-256 hoạt động như thế nào?
+1. Sinh số ngẫu nhiên k (mỗi lần ký khác nhau)
+2. r = (k × G).x            ← lấy tọa độ x của điểm trên đường cong
+3. s = (digest + r × private_key) / k   ← số học modular
+4. signature = [r, s]       ← mỗi cái 32 bytes → tổng 64 bytes
+
+## Vấn đề với sinh số ngẫu nhiên
+Sinh số ngẫu nhiên k mỗi lần ký phải khác nhau, tức mỗi lần tạo một firmware mới phải chọn lọc số ngẫu nhiên k, nếu không thì sẽ bị tấn công ngược lại tìm ra private key.
+Tuyệt đối không được lộ
+
+## Trên thiết bị nhúng thì không cần lo về k
+Bootloader chỉ verify — gọi uECC_verify() — không bao giờ gọi uECC_sign(). Không có k trên device. Vấn đề k chỉ tồn tại ở phía ký (build server).
+

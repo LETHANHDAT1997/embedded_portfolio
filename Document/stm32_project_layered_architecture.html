@@ -1,0 +1,285 @@
+<style>
+:root {
+  --bg-color: #f6f8fa;
+  --text-color: #24292f;
+  --color-text-tertiary: #57606a;
+  --color-border-secondary: #d0d7de;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-color: #0d1117;
+    --text-color: #c9d1d9;
+    --color-text-tertiary: #8b949e;
+    --color-border-secondary: #30363d;
+  }
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  min-height: 100vh;
+}
+*{box-sizing:border-box}
+.arch{padding:14px 16px;font-family:var(--font-sans,sans-serif);display:flex;gap:10px;align-items:stretch}
+.axis{width:42px;display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:6px;flex-shrink:0}
+.axis-lbl{font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-tertiary);writing-mode:vertical-rl}
+.axis-lbl.top{transform:rotate(180deg)}
+.axis-line{flex:1;border-left:1px dashed var(--color-border-secondary);min-height:30px}
+.layers{flex:1;display:flex;flex-direction:column;gap:6px}
+.layer{border-radius:10px;padding:9px 13px 11px;border:1px solid}
+.row2{display:flex;gap:6px}
+.row2 .layer{flex:1}
+.ltag{font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px;opacity:.75}
+.lpath{font-size:12px;font-weight:500;margin-bottom:7px;font-family:var(--font-mono,monospace)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:11px;font-weight:500;padding:3px 8px;border-radius:5px;border:1px solid;white-space:nowrap}
+
+.l-ui{background:#FCEEF3;border-color:#E55B8B}
+.l-ui .ltag,.l-ui .lpath{color:#8B1E47}
+.l-ui .chip{background:rgba(189,28,88,.1);border-color:rgba(189,28,88,.25);color:#8B1E47}
+
+.l-app{background:#EEEDFE;border-color:#7F77DD}
+.l-app .ltag,.l-app .lpath{color:#3C3489}
+.l-app .chip{background:rgba(83,74,183,.1);border-color:rgba(83,74,183,.3);color:#3C3489}
+
+.l-svc{background:#E1F5EE;border-color:#1D9E75}
+.l-svc .ltag,.l-svc .lpath{color:#085041}
+.l-svc .chip{background:rgba(15,110,86,.1);border-color:rgba(15,110,86,.25);color:#085041}
+
+.l-dev{background:#FAECE7;border-color:#D85A30}
+.l-dev .ltag,.l-dev .lpath{color:#712B13}
+.l-dev .chip{background:rgba(153,60,29,.1);border-color:rgba(153,60,29,.25);color:#712B13}
+
+.l-mid{background:#FAEEDA;border-color:#BA7517}
+.l-mid .ltag,.l-mid .lpath{color:#633806}
+.l-mid .chip{background:rgba(133,79,11,.1);border-color:rgba(133,79,11,.25);color:#633806}
+
+.l-plat{background:#E6F1FB;border-color:#378ADD}
+.l-plat .ltag,.l-plat .lpath{color:#0C447C}
+.l-plat .chip{background:rgba(24,95,165,.1);border-color:rgba(24,95,165,.25);color:#0C447C}
+
+.l-sys{background:#EAF3DE;border-color:#639922}
+.l-sys .ltag,.l-sys .lpath{color:#27500A}
+.l-sys .chip{background:rgba(59,109,17,.1);border-color:rgba(59,109,17,.25);color:#27500A}
+
+.l-lib{background:#F1EFE8;border-color:#888780}
+.l-lib .ltag,.l-lib .lpath{color:#444441}
+.l-lib .chip{background:rgba(95,94,90,.1);border-color:rgba(95,94,90,.25);color:#444441}
+
+.l-env{background:#F5F4F0;border-color:#B4B2A9}
+.l-env .ltag,.l-env .lpath{color:#5F5E5A}
+.l-env .chip{background:rgba(136,135,128,.08);border-color:rgba(136,135,128,.3);color:#5F5E5A}
+
+@media(prefers-color-scheme:dark){
+.l-ui{background:#4A1527;border-color:#E55B8B}
+.l-ui .ltag,.l-ui .lpath{color:#FFC4D8}
+.l-ui .chip{background:rgba(247,159,189,.13);border-color:rgba(247,159,189,.3);color:#FFC4D8}
+
+.l-app{background:#26215C;border-color:#7F77DD}
+.l-app .ltag,.l-app .lpath{color:#CECBF6}
+.l-app .chip{background:rgba(175,169,236,.13);border-color:rgba(175,169,236,.3);color:#CECBF6}
+
+.l-svc{background:#04342C;border-color:#1D9E75}
+.l-svc .ltag,.l-svc .lpath{color:#9FE1CB}
+.l-svc .chip{background:rgba(93,202,165,.13);border-color:rgba(93,202,165,.3);color:#9FE1CB}
+
+.l-dev{background:#4A1B0C;border-color:#D85A30}
+.l-dev .ltag,.l-dev .lpath{color:#F5C4B3}
+.l-dev .chip{background:rgba(240,153,123,.13);border-color:rgba(240,153,123,.3);color:#F5C4B3}
+
+.l-mid{background:#412402;border-color:#BA7517}
+.l-mid .ltag,.l-mid .lpath{color:#FAC775}
+.l-mid .chip{background:rgba(239,159,39,.13);border-color:rgba(239,159,39,.3);color:#FAC775}
+
+.l-plat{background:#042C53;border-color:#378ADD}
+.l-plat .ltag,.l-plat .lpath{color:#B5D4F4}
+.l-plat .chip{background:rgba(133,183,235,.13);border-color:rgba(133,183,235,.3);color:#B5D4F4}
+
+.l-sys{background:#173404;border-color:#639922}
+.l-sys .ltag,.l-sys .lpath{color:#C0DD97}
+.l-sys .chip{background:rgba(151,196,89,.13);border-color:rgba(151,196,89,.3);color:#C0DD97}
+
+.l-lib{background:#50501d;border-color:#888780}
+.l-lib .ltag,.l-lib .lpath{color:#D3D1C7}
+.l-lib .chip{background:rgba(180,178,169,.13);border-color:rgba(180,178,169,.3);color:#D3D1C7}
+
+.l-env{background:#1A1A18;border-color:#5F5E5A}
+.l-env .ltag,.l-env .lpath{color:#888780}
+.l-env .chip{background:rgba(136,135,128,.08);border-color:rgba(136,135,128,.25);color:#888780}
+}
+</style>
+
+<div class="arch">
+  <div class="axis">
+    <span class="axis-lbl top">User code</span>
+    <div class="axis-line"></div>
+    <span class="axis-lbl">Hardware</span>
+  </div>
+
+  <div class="layers">
+
+    <!-- Bọc cột dọc chính và cột Utility bằng class row2 có sẵn -->
+    <div class="row2">
+      
+      <!-- Cột chính (từ UI/UX đến Platform + System startup ngang hàng) -->
+      <div style="flex:3; display:flex; flex-direction:column; gap:6px;">
+        <div class="layer l-ui">
+          <div class="ltag">UI/UX &middot; Host Applications &amp; Configuration</div>
+          <div class="lpath">user_interface/ &middot; Tools/</div>
+          <div class="chips">
+            <span class="chip">PC_Configurator</span>
+            <span class="chip">Web_Dashboard</span>
+            <span class="chip">Mobile_App</span>
+            <span class="chip">Debug_Tools_GUI</span>
+            <span class="chip">Debug_Tools_CLI</span>
+            <span class="chip">Serial_Log_GUI</span>
+            <span class="chip">Serial_CLI</span>
+          </div>
+        </div>
+
+        <div class="layer l-app">
+          <div class="ltag">Application &middot; user firmware</div>
+          <div class="lpath">application/</div>
+          <div class="chips">
+            <span class="chip">Self_Balancing_Robot</span>
+            <span class="chip">RFID_Smart_Lock</span>
+            <span class="chip">Wireless_Sensor_Node</span>
+            <span class="chip">Smart_Weather_Station</span>
+            <span class="chip">GPS_Data_Logger</span>
+            <span class="chip">Industrial_Gateway</span>
+            <span class="chip">Smart_Agriculture</span>
+            <span class="chip">Autonomous_Mini_Rover</span>
+            <span class="chip">USB_Data_Acquisition</span>
+            <span class="chip">Air_Quality_Monitor</span>
+          </div>
+        </div>
+
+        <div class="layer l-svc">
+          <div class="ltag">Service layer &middot; device abstractions</div>
+          <div class="lpath">services/</div>
+          <div class="chips">
+            <span class="chip">Orientation_Sensor</span>
+            <span class="chip">LoRA_Module</span>
+            <span class="chip">Bluetooth_Module</span>
+            <span class="chip">WiFi_Module</span>
+            <span class="chip">GPS_Module</span>
+            <span class="chip">Radio_Module</span>
+            <span class="chip">RFID_Module</span>
+            <span class="chip">SDCard_Drive</span>
+            <span class="chip">USB_Drive</span>
+            <span class="chip">Motor_Drive</span>
+            <span class="chip">Led_Drive</span>
+            <span class="chip">Display_Drive</span>
+            <span class="chip">Touch_Drive</span>
+            <span class="chip">Encoder_Drive</span>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="layer l-dev" style="flex:3">
+            <div class="ltag">Device layer &middot; peripheral ICs</div>
+            <div class="lpath">devices/</div>
+            <div class="chips">
+              <span class="chip">DHT22</span>
+              <span class="chip">HMC5883L</span>
+              <span class="chip">MPU6050</span>
+              <span class="chip">QMC5883L</span>
+              <span class="chip">RC522</span>
+              <span class="chip">RF24L01</span>
+              <span class="chip">SX1278</span>
+              <span class="chip">CC1101</span>
+              <span class="chip">nRF24L01</span>
+              <span class="chip">SDCard</span>
+              <span class="chip">USB_Host</span>
+              <span class="chip">ST7789</span>
+              <span class="chip">SSD1306</span>
+              <span class="chip">ILI9341</span>
+              <span class="chip">ILI9488</span>
+              <span class="chip">FT6236</span>
+              <span class="chip">GT911</span>
+              <span class="chip">GPS</span>
+            </div>
+          </div>
+          <div class="layer l-mid" style="flex:2">
+            <div class="ltag">Middleware</div>
+            <div class="lpath">middlewares/</div>
+            <div class="chips">
+              <span class="chip">FAT Filesystem Module</span>
+              <span class="chip">Secure Boot</span>
+              <span class="chip">Micro Console Log</span>
+              <span class="chip">TinyCrypt Library</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Platform và System startup nằm NGANG HÀNG -->
+        <div class="row2">
+          <div class="layer l-plat" style="flex:3">
+            <div class="ltag">Platform layer &middot; HAL &amp; RTOS support</div>
+            <div class="lpath">platform/</div>
+            <div class="chips">
+              <span class="chip">BSP</span>
+              <span class="chip">CMSIS</span>
+              <span class="chip">RTOS</span>
+              <span class="chip">HAL Driver</span>
+              <span class="chip">LL Driver</span>
+              <span class="chip">Vendor HAL</span>
+              <span class="chip">Extended hardware library</span>
+            </div>
+          </div>
+          <div class="layer l-sys" style="flex:2">
+            <div class="ltag">System startup &middot; reset vector &amp; init</div>
+            <div class="lpath">system startup/</div>
+            <div class="chips">
+              <span class="chip">Startup Config</span>
+              <span class="chip">System Manager</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cột phụ (Utility libraries) chạy song song -->
+      <div class="layer l-lib" style="flex:1.2;">
+        <div class="ltag">Utility libraries &middot; Helpers &amp; Math</div>
+        <div class="lpath">libraries/</div>
+        
+        <div style="margin-top: 10px; margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: 0.85;">LibMath (Algorithms)</div>
+        <div class="chips" style="display:flex; flex-direction:column; gap:4px; margin-bottom: 12px;">
+          <span class="chip">Kalman_Filter_Algorithms</span>
+          <span class="chip">MadgwickAHRS</span>
+          <span class="chip">PID_Algorithms</span>
+          <span class="chip">Utility_Algorithms</span>
+          <span class="chip">Macros Algorithms</span>
+        </div>
+
+        <div style="margin-top: 8px; margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: 0.85;">LibUtility (Helpers)</div>
+        <div class="chips" style="display:flex; flex-direction:column; gap:4px;">
+          <span class="chip">Elapsed Time</span>
+          <span class="chip">Ring Buffer (FIFO)</span>
+          <span class="chip">Macros Time</span>
+          <span class="chip">Libraries Support</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Build infrastructure bọc đáy -->
+    <div class="layer l-env">
+      <div class="ltag">Build infrastructure &middot; cross-cutting</div>
+      <div class="lpath">environment/ &middot; build/</div>
+      <div class="chips">
+        <span class="chip">GNU Arm-Toolchain </span>
+        <span class="chip">Flash Low Level Tools </span>
+        <span class="chip">Debug Low Level Tools </span>
+        <span class="chip">Build Tools </span>
+        <span class="chip">Version Control</span>
+        <span class="chip">Unit Test Tools</span>
+        <span class="chip">Documentation Tools</span>
+      </div>
+    </div>
+
+  </div>
+</div>

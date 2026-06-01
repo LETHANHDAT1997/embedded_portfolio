@@ -1,0 +1,166 @@
+# STEP 1: Hash toàn bộ firmware bằng SHA-256, giải thích cơ chế hoạt động bên trong (TinyCrypt)
+
+## 1. Tổng quan
+Bước này đọc từng khối dữ liệu 64 bytes của firmware và băm nó ra bằng hàm SHA-256 của TinyCrypt.
+
+SHA-256 hoạt động theo nguyên lý **dây chuyền**: đọc dữ liệu từng khối 64 bytes, "trộn" vào một **state** nội bộ, lặp lại cho đến khi hết dữ liệu. State cuối cùng chính là **DIGEST** (32 bytes).
+
+```
+firmware.bin (ví dụ 87,432 bytes)
+│
+├── chunk[0]   64 bytes ──► TRỘN vào state[8] ──► state mới
+├── chunk[1]   64 bytes ──► TRỘN vào state[8] ──► state mới
+├── chunk[2]   64 bytes ──► TRỘN vào state[8] ──► state mới
+│   ...
+├── chunk[N]   64 bytes ──► TRỘN vào state[8] ──► state mới
+└── padding    (phần còn lại < 64 bytes + padding chuẩn)
+                                                       │
+                                                       ▼
+                                              DIGEST = 32 bytes cuối
+```
+
+---
+
+## 2. "State" là gì?
+
+SHA-256 duy trì nội bộ **8 số nguyên 32-bit** (= 8 × 4 = **32 bytes**), gọi là `iv[8]`:
+
+```c
+// Cấu trúc nội bộ trong TinyCrypt
+struct tc_sha256_state_struct {
+    unsigned int  iv[8];            // ← STATE: 8 số × 4 bytes = 32 bytes
+    uint64_t      bits_hashed;      // tổng số bits đã xử lý
+    uint8_t       leftover[64];     // buffer chunk chưa đủ 64 bytes
+    size_t        leftover_offset;  // vị trí hiện tại trong leftover
+};
+```
+
+Khi `tc_sha256_init()` được gọi, `iv[8]` được khởi tạo bằng **hằng số cố định** theo chuẩn FIPS 180-4:
+
+```c
+iv[0] = 0x6a09e667
+iv[1] = 0xbb67ae85
+iv[2] = 0x3c6ef372
+iv[3] = 0xa54ff53a
+iv[4] = 0x510e527f
+iv[5] = 0x9b05688c
+iv[6] = 0x1f83d9ab
+iv[7] = 0x5be0cd19
+```
+
+---
+
+## 3. tc_sha256_update() — Xử lý từng chunk
+
+```c
+tc_sha256_update(&sha_ctx, fw_data, fw_size);
+```
+
+Bên trong hàm này:
+
+1. Gom dữ liệu đến vào buffer `leftover[]` (64 bytes)
+2. Khi `leftover[]` đủ 64 bytes → thực hiện **compress** (trộn vào `iv[8]`)
+3. Reset `leftover[]`, tiếp tục nhận dữ liệu
+4. Phần còn lại chưa đủ 64 bytes → giữ lại trong `leftover[]` chờ lần sau
+
+**Ví dụ với firmware 87,432 bytes:**
+```
+87432 / 64 = 1366 chunk đầy  →  compress 1366 lần
+87432 % 64 =    8 bytes còn  →  giữ trong leftover[] chờ _final()
+```
+> **Lưu ý:** Có thể gọi `tc_sha256_update()` nhiều lần với từng phần dữ liệu — kết quả hoàn toàn giống gọi một lần với toàn bộ. Đây là cách xử lý dữ liệu lớn mà không cần load hết vào RAM.
+> 
+> [!IMPORTANT]
+> **TÍNH CHẤT QUAN TRỌNG VỀ KÍCH THƯỚC CHUNK (DATA LEN):**
+> 
+> Bạn có thể truyền **bất kỳ kích thước dữ liệu nào** (1 byte, 7 bytes, 512 bytes, hoặc 1024 bytes...) vào hàm `tc_sha256_update()` mà kết quả băm cuối cùng vẫn **chính xác 100%**. 
+>
+> Thư viện TinyCrypt được thiết kế để tự động tích lũy dữ liệu vào bộ đệm `leftover[64]` nội bộ. 
+> * Nó chỉ thực hiện phép toán băm (block compress) khi đệm tích lũy đủ 64 bytes.
+> * Phần dư lẻ sẽ được giữ lại an toàn và nhồi tiếp ở các lần gọi sau.
+> * Khi gọi `_final()`, thư viện sẽ tự động thực hiện chèn padding cho phần dữ liệu lẻ cuối cùng này.
+> 
+> Do đó, App/Bootloader có thể tự do chọn kích thước chunk tùy thuộc vào bộ nhớ đệm RAM hiện có (ví dụ: đọc từng block 512 bytes từ thẻ nhớ SD hoặc đọc chunk lẻ từ SPI Flash) mà không cần lo lắng về việc phải chia hết cho 64.
+
+
+---
+
+## 4. tc_sha256_final() — Hoàn tất và xuất DIGEST
+
+```c
+tc_sha256_final(digest, &sha_ctx);
+```
+
+Các bước thực hiện:
+
+1. Lấy phần còn lại trong `leftover[]` (chưa đủ 64 bytes)
+2. **Padding** theo chuẩn SHA-256:
+   - Thêm bit `1` (byte `0x80`)
+   - Thêm các bit `0` cho đến khi còn đúng 8 bytes cuối của block
+   - Ghi **tổng độ dài dữ liệu** (tính bằng bits) vào 8 bytes cuối
+3. Compress lần cuối cùng
+4. Chép `iv[8]` ra ngoài thành **32 bytes** → đây là **DIGEST**
+
+---
+
+## 5. Ví dụ sử dụng thực tế
+
+```c
+#include "tinycrypt/sha256.h"
+
+struct tc_sha256_state_struct sha_ctx;
+uint8_t digest[32];
+
+// Bước 1: Khởi tạo (set iv[8] về hằng số ban đầu)
+tc_sha256_init(&sha_ctx);
+
+// Bước 2: Feed dữ liệu vào (có thể gọi nhiều lần)
+tc_sha256_update(&sha_ctx, fw_data, fw_size);
+
+// Hoặc từng phần:
+// tc_sha256_update(&sha_ctx, chunk1, 1024);
+// tc_sha256_update(&sha_ctx, chunk2, 1024);
+// tc_sha256_update(&sha_ctx, chunk3, remaining);
+
+// Bước 3: Hoàn tất — lấy 32 bytes DIGEST
+tc_sha256_final(digest, &sha_ctx);
+
+// digest[32] bây giờ là SHA-256 của toàn bộ dữ liệu đã feed
+```
+
+---
+
+## 6. Tính chất quan trọng của SHA-256
+
+| Tính chất | Mô tả |
+|-----------|-------|
+| **Output cố định** | Luôn ra đúng **32 bytes**, dù input là 1 byte hay 1 GB |
+| **Một chiều** | Từ digest **không thể** suy ngược ra dữ liệu gốc |
+| **Nhạy cảm (Avalanche)** | Thay đổi 1 bit trong input → digest thay đổi hoàn toàn |
+| **Deterministic** | Cùng input → luôn ra cùng digest |
+| **Collision resistance** | Cực kỳ khó (thực tế: không thể) tìm 2 input khác nhau có cùng digest |
+
+---
+
+## 7. Tại sao dùng SHA-256 trong Secure Boot?
+
+Vì ECDSA (P-256) chỉ ký được đúng **32 bytes**. SHA-256 "đại diện" cho toàn bộ firmware bằng 32 bytes digest, sau đó ECDSA ký cái digest đó:
+
+```
+firmware.bin (256KB)
+        │
+        ▼  SHA-256
+        │
+   digest[32] ──► uECC_sign(private_key, digest, 32) ──► signature[64]
+```
+
+Nhờ tính chất **Avalanche**, ký digest[32] cũng chính là cam kết với toàn bộ nội dung firmware — nếu ai sửa dù 1 byte, digest sẽ khác → signature không match → bootloader reject.
+
+---
+
+## 8. Tham khảo
+
+- Chuẩn gốc: [FIPS 180-4](https://csrc.nist.gov/publications/detail/fips/180/4/final)
+- TinyCrypt source: `tinycrypt/lib/source/sha256.c`
+- Header: `tinycrypt/lib/include/tinycrypt/sha256.h`
+- Xem thêm: `tinycrypt_guide.md` — mục 6.1
